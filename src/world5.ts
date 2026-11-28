@@ -648,6 +648,24 @@ export function updateLuxorEnemy(s: Alley, e: Sprite, time: number) {
     }
     return true;
   }
+  const hop = () => {
+    e.clearTint();
+    e.setData('state', 'hop').setData('until', time + 200);
+    e.setVelocity(d * 170, -330);
+    sound.fx('buzz');
+  };
+  // Siwa and the landmark cities: a short crouch-and-flash before the hop,
+  // so a phone player sees it coming.
+  const warns = s.L.meta.world >= 7;
+  if (state === 'tell') {
+    d = Math.sign(dx) || d;
+    eb.setVelocityX(0);
+    frame(2);
+    e.setTint(Math.floor(time / 70) % 2 ? 0xffe0a0 : 0xffffff);
+    e.setData('dir', d).setFlipX(d > 0);
+    if (time > e.getData('until')) hop();
+    return true;
+  }
   if (eb.blocked.left) d = 1;
   if (eb.blocked.right) d = -1;
   if (edge(d)) d = -d;
@@ -658,9 +676,10 @@ export function updateLuxorEnemy(s: Alley, e: Sprite, time: number) {
     time > e.getData('until')
   ) {
     d = Math.sign(dx) || d;
-    e.setData('state', 'hop').setData('until', time + 200);
-    e.setVelocity(d * 170, -330);
-    sound.fx('buzz');
+    if (warns) {
+      e.setData('state', 'tell').setData('until', time + 380);
+      eb.setVelocityX(0);
+    } else hop();
   } else e.setVelocityX(d * 58);
   e.setData('dir', d).setFlipX(d > 0);
   frame(Math.floor(time / 90) % 2);

@@ -8,6 +8,31 @@ import {
   HORIZON,
 } from './giza-maps';
 import type { LevelMeta, WorldMeta } from './level-data';
+import {
+  plateauLong,
+  valleyLong,
+  galleryLong,
+  horizonLong,
+  PLATEAU_INSERTS,
+  VALLEY_INSERTS,
+  GALLERY_INSERTS,
+  HORIZON_INSERTS,
+  shiftCol,
+  type Insert,
+} from './journey-maps';
+
+/** Puzzle columns follow the map when new sections are spliced in. */
+const moved = (
+  p: { stations: number[]; gate: number; target: number[] },
+  inserts: Insert[],
+) => {
+  const to = shiftCol(inserts);
+  return { ...p, stations: p.stations.map(to), gate: to(p.gate) };
+};
+const PLATEAU = moved(
+  { stations: [56, 158, 270], gate: 291, target: [1, 3, 2] },
+  PLATEAU_INSERTS,
+);
 
 export const LANDMARK_WORLDS: WorldMeta[] = [
   {
@@ -131,15 +156,16 @@ function map(group: number, variant: number) {
   return cells.map((row) => row.join(''));
 }
 const authored: Record<number, () => string[]> = {
-  0: plateauPilot,
-  1: gizaValley,
-  2: gizaGallery,
-  3: gizaHorizon,
+  0: () => plateauLong(plateauPilot()),
+  1: () => valleyLong(gizaValley()),
+  2: () => galleryLong(gizaGallery()),
+  3: () => horizonLong(gizaHorizon()),
 };
 const custom: Record<number, Partial<LandmarkPuzzle>> = {
-  1: VALLEY,
-  2: GALLERY,
-  3: HORIZON,
+  0: PLATEAU,
+  1: moved(VALLEY, VALLEY_INSERTS),
+  2: moved(GALLERY, GALLERY_INSERTS),
+  3: moved(HORIZON, HORIZON_INSERTS),
 };
 export const LANDMARK_LEVELS: LevelMeta[] = Array.from(
   { length: 12 },
@@ -154,9 +180,9 @@ export const LANDMARK_LEVELS: LevelMeta[] = Array.from(
       theme: (['giza', 'citadel', 'rashid'] as const)[group],
       time:
         i === 0
-          ? 320
+          ? 440
           : i < 4
-            ? [0, 340, 380, 440][variant]
+            ? [0, 460, 500, 560][variant]
             : 260 + variant * 20,
       dark: 0,
       track: 40 + i,

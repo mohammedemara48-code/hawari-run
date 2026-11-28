@@ -167,7 +167,7 @@ export function buildProps(scene: Alley) {
             // Ferry pans wait at each bank, so boarding never needs luck,
             // and stop one tile short so the pan ends flush with the far
             // crust instead of sliding into it and pinning the rider.
-            ...(isW8(theme) && kind === 'plank'
+            ...((isW8(theme) || theme === 'giza') && kind === 'plank'
               ? { dwell: 1100, max: (p.col + m.range - 1) * TILE }
               : {}),
           };

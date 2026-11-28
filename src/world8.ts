@@ -1,8 +1,8 @@
 // World 8 (سيوة) runtime: thirst, sink-sand, mirages, springs, camels,
 // date shortcuts, the sandboard, the sandstorm, the scorpion, and the
-// boss «القِبْلي» — a living south-wind sandstorm beaten by luring him
-// onto an opened spring. Salt shatters mirages and interrupts a slam;
-// stomping him just bounces off.
+// boss «القِبْلي» — a living south-wind sandstorm. Salt mid-charge (or
+// luring his slam onto an open spring) knocks him down; only a stomp on
+// his exposed tail takes a heart. Salt also shatters mirages.
 import Phaser from 'phaser';
 import { camelGroundY } from './camel-ground';
 import type { Alley } from './game';
@@ -602,7 +602,8 @@ export function updateSiwaEnemy(s: Alley, e: Sprite, time: number) {
 /** A living south-wind sandstorm. He hovers, tells, then slams a sand
  * wave (jump it). He buries springs under dunes; a salt crystal opens
  * them again (and cancels a slam mid-tell). Lure him so his slam lands
- * on an open spring — the water grounds him. Stomping bounces off.
+ * on an open spring and the water knocks him down too. Either way the
+ * heart is taken by a stomp on his tail; stomping him upright bounces off.
  * Never more than him and one sand wave. */
 export function updateQibliBoss(s: Alley, time: number) {
   const boss = s.boss!,
@@ -710,14 +711,18 @@ export function updateQibliBoss(s: Alley, time: number) {
     case 'slam':
       tex('slam');
       boss.setVelocityX(toHero * 80);
-      // If the slam lands on an open spring, the water grounds him.
+      // If the slam lands on an open spring, the water knocks him down,
+      // but only the player's stomp hurts him: he never loses a heart to
+      // the map on his own.
       if (w.springs.some((p) => !p.buried && Math.abs(boss.x - p.x) < 28)) {
         s.burst(boss.x, boss.y + 40, 0x8ad0e8, 16);
         sound.fx('splash');
-        toast('المية فرّقت العاصفة!');
-        s.bossDamage(2);
-        st.state = 'hurt';
-        st.until = time + 900;
+        toast('المية وقّعته! ديله مكشوف… نطّ عليه بسرعة');
+        for (const h of s.hazards.getChildren() as Sprite[])
+          if (h.active && h.getData('kind') === 'sandwave') h.destroy();
+        st.state = 'stunned';
+        st.until = time + 2400;
+        boss.setVelocity(0, 0);
         tex('hurt');
         break;
       }

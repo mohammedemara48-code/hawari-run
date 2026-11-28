@@ -168,8 +168,8 @@ try {
         jump = false,
         down = false;
       if (index === 0) run = true;
-      if (index === 28 && !s.cp && s.x > 208 * 24 && s.x < 217 * 24) {
-        dir = s.x > 209 * 24 + 12 ? -1 : 0;
+      if (index === 28 && !s.cp && s.x > 298 * 24 && s.x < 307 * 24) {
+        dir = s.x > 299 * 24 + 12 ? -1 : 0;
         run = false;
       }
       // Board any camel from the near bank, stand still while it crosses,

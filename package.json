@@ -1,6 +1,6 @@
 {
   "name": "hawari-run",
-  "version": "2.10.0",
+  "version": "2.11.0",
   "description": "بلبل في الحواري — لعبة منصات مصرية أصلية",
   "main": "index.js",
   "directories": {
@@ -31,7 +31,8 @@
     "test:armory": "node tests/armory-runtime.mjs",
     "shots:v2": "node tests/shots-v2.mjs",
     "test:alex4": "node tests/alex4-playable.mjs",
-    "test:browser:ci": "node scripts/browser-ci.mjs"
+    "test:browser:ci": "node scripts/browser-ci.mjs",
+    "test:journey-touch": "PILOT_LEVELS=28,29,30,31,32,33,34,35 node tests/journey-touch.mjs"
   },
   "keywords": [],
   "author": "",

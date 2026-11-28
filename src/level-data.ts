@@ -1,5 +1,13 @@
 import { lanternPilot, grovePilot } from './pilot-maps';
 import {
+  groveLong,
+  saltLong,
+  shaliLong,
+  qibliLong,
+  QIBLI_INSERTS,
+  shiftCol,
+} from './journey-maps';
+import {
   LANDMARK_WORLDS,
   LANDMARK_LEVELS,
   type LandmarkPuzzle,
@@ -2300,19 +2308,21 @@ function siwaShali() {
   g.run(110, 120, 5, 'X');
   g.rect(112, 1, 124, 3, '#');
   g.set(114, 8, 'ع');
-  g.set(118, 12, 'ق');
-  g.set(124, 12, 'ق');
+  g.set(116, 12, 'ق');
+  g.set(126, 12, 'ق');
   g.ground(101, 128);
   // Crumbling bridge over a sink courtyard; a spring waits in the shade.
+  // The sink starts flush with the ground: no stray one-tile hole.
   g.run(129, 148, 9, 'X');
-  g.rect(130, 13, 150, 14, 'س');
+  g.rect(129, 13, 150, 14, 'س');
   g.set(140, 11, 'ع');
   g.rect(142, 5, 150, 7, '#');
   g.ground(151, 189);
   g.set(154, 12, 'ع');
-  // A guard waits past the crumbling bridge, before the blocks.
+  // A guard waits past the crumbling bridge. The blocks sit back over the
+  // spring, not over him, so you can still jump him.
   g.set(160, 12, 'ق');
-  g.text(158, 9, 'B?B');
+  g.text(153, 9, 'B?B');
   g.set(166, 12, 'ق');
   // Secret in a high attic of the last tower.
   g.rect(170, 5, 182, 8, '#');
@@ -2833,11 +2843,11 @@ export const LEVELS: LevelMeta[] = [
     subtitle: 'العطش بيأكل… امشي في ظل النخل، واشرب من العين، واركب الجمل',
     theme: 'siwa',
     timeOfDay: 'siwa-noon',
-    time: 320,
+    time: 440,
     dark: 0,
     mechanic: 'عطش وظل نخل وعيون، جمل تركبه، وبلح بيفتح اختصار فوق الرمل',
     enemy: 'العقرب',
-    rows: grovePilot(siwaGrove()),
+    rows: groveLong(grovePilot(siwaGrove())),
   },
   {
     world: 7,
@@ -2847,11 +2857,11 @@ export const LEVELS: LevelMeta[] = [
     subtitle: 'السراب بيبرق… في منصّة بتختفي وفي عين حقيقية، والملح بيبينلك',
     theme: 'siwa',
     timeOfDay: 'siwa-glare',
-    time: 210,
+    time: 340,
     dark: 0,
     mechanic: 'سراب وهمي وحقيقي، قشرة ملح زلقة، وأحواض ملحية طايرة',
     enemy: 'العقرب + السراب',
-    rows: siwaSalt(),
+    rows: saltLong(siwaSalt()),
   },
   {
     world: 7,
@@ -2861,11 +2871,11 @@ export const LEVELS: LevelMeta[] = [
     subtitle: 'حيطان الكارشيف بتوقع من تحتك… والظل جوه الخرابة بيهدّي العطش',
     theme: 'siwa',
     timeOfDay: 'siwa-dusk',
-    time: 220,
+    time: 340,
     dark: 0,
     mechanic: 'قلعة كارشيف: بلاط بيفور، طلوع عمودي، وظل الحيطان ضد العطش',
     enemy: 'العقرب + الأرض اللي بتقع',
-    rows: siwaShali(),
+    rows: shaliLong(siwaShali()),
   },
   {
     world: 7,
@@ -2877,15 +2887,15 @@ export const LEVELS: LevelMeta[] = [
     subtitle: 'اللوح بيجري على الكثيب… وبعد العاصفة، القِبْلي مستنيك',
     theme: 'siwa',
     timeOfDay: 'siwa-khamsin',
-    time: 220,
+    time: 320,
     dark: 0,
     boss: true,
-    board: { fromCol: 8, toCol: 110, row: 12 },
-    stormFrom: 100,
+    board: { fromCol: 8, toCol: shiftCol(QIBLI_INSERTS)(110), row: 12 },
+    stormFrom: shiftCol(QIBLI_INSERTS)(100),
     mechanic:
       'لوح رمل بيجري لوحده، عاصفة بتخفي الشاشة ورا النبضة، والقِبْلي على العين',
     enemy: 'القِبْلي',
-    rows: siwaQibli(),
+    rows: qibliLong(siwaQibli()),
   },
 ];
 

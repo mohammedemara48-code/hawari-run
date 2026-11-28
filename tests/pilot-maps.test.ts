@@ -10,7 +10,7 @@ describe('three-level pilot scope and restoration layout', () => {
     LEVELS.forEach((l, i) => {
       expect(l.id).toBe(baseline[i].id);
       expect(l.track).toBe(baseline[i].track);
-      if (![0, 28, 29, 32, 33, 34, 35].includes(i))
+      if (![0, 28, 29, 30, 31, 32, 33, 34, 35].includes(i))
         expect(
           createHash('sha256').update(JSON.stringify(l)).digest('hex'),
         ).toBe(baseline[i].hash);
@@ -18,8 +18,8 @@ describe('three-level pilot scope and restoration layout', () => {
   });
   for (const [i, width] of [
     [0, 300],
-    [28, 380],
-    [32, 340],
+    [28, 560],
+    [32, 510],
   ])
     it(`level${i + 1} has one safe middle checkpoint`, () => {
       const l = parseLevel(i);
@@ -35,7 +35,7 @@ describe('three-level pilot scope and restoration layout', () => {
   it('keeps the last mirror beyond the checkpoint and all controls on safe floor', () => {
     const l = parseLevel(32),
       p = l.meta.landmark!;
-    expect(p.stations).toEqual([56, 158, 270]);
+    expect(p.stations).toEqual([56, 238, 440]);
     for (const col of p.stations) expect(l.at(col, 15)).toBe('#');
     expect(p.stations[2]).toBeGreaterThan(l.checkpoint!.col);
   });

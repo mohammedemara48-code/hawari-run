@@ -101,7 +101,6 @@ export function gizaGallery() {
   stack(g, 192, 3, 2);
   g.put(172, 14, '6');
   g.put(160, 14, 'b');
-  g.put(196, 14, 'b');
   pit(g, 210, 213);
   g.put(220, 14, 'b');
   return g.rows();
@@ -120,12 +119,14 @@ export function gizaHorizon() {
   for (const x of [30, 70, 110]) pit(g, x, x + 3);
   for (const x of [50, 90, 128]) stack(g, x, 3, 2);
   g.put(40, 14, '5');
-  g.put(80, 14, '6');
+  // The mummy waits a little back from the pit, not on its landing.
+  g.put(84, 14, '6');
   g.put(100, 14, 'b');
   // A choice: the lower road with enemies, or a ledge route over a cobra.
   ledge(g, 145, 10, 12);
-  g.put(150, 9, '7');
-  g.put(162, 14, 'b');
+  // The cobra guards the low road under the ledge (it used to sit on the
+  // ledge itself, so the "safe" high road walked straight into it).
+  g.put(150, 14, '7');
   g.put(170, 14, 'b');
   pit(g, 178, 181);
   pit(g, 188, 191);

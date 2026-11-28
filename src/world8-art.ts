@@ -78,23 +78,50 @@ export function w8Ledge(c: C, x: number, y: number, end: number | boolean) {
   if (end) rect(c, x + T - 3, y, 3, 8, '#a07040');
 }
 export function w8Near(c: C, W: number) {
-  // Date-palm fronds hanging into the top of the view.
-  c.fillStyle = '#1e2a14';
-  for (const x0 of [40, 180, 420, 620, 860]) {
-    c.beginPath();
-    c.moveTo(x0, 0);
-    c.quadraticCurveTo(x0 + 80, 20, x0 + 140, 70);
-    c.lineTo(x0 + 130, 74);
-    c.quadraticCurveTo(x0 + 70, 24, x0 - 4, 0);
-    c.fill();
-    for (let i = 0; i < 7; i++) {
-      const t = i / 6;
-      const px = x0 + 140 * t,
-        py = 8 + 60 * t * t;
-      rect(c, px, py, 10, 2, '#2a4a18');
+  // Date-palm fronds drooping in from the top edge: a curved rib with
+  // leaflets on both sides that follow it and thin towards the tip. (The
+  // old straight sticks with loose dashes read as glitches over the sky.)
+  const frond = (x0: number, dir: number, len: number, drop: number) => {
+    const pt = (t: number) => {
+      const mx = x0 + dir * len * 0.45,
+        ex = x0 + dir * len;
+      return [
+        (1 - t) ** 2 * x0 + 2 * (1 - t) * t * mx + t * t * ex,
+        (1 - t) ** 2 * -6 + 2 * (1 - t) * t * -12 + t * t * drop,
+      ];
+    };
+    c.lineCap = 'round';
+    for (const [shade, grow] of [
+      ['#1b2a12', 1.6],
+      ['#2f4a1c', 0],
+    ] as const) {
+      c.strokeStyle = shade;
+      for (let t = 0; t < 1; t += 0.035) {
+        const [x, y] = pt(t),
+          [x2, y2] = pt(t + 0.035);
+        c.lineWidth = 3.5 - t * 2 + grow;
+        c.beginPath();
+        c.moveTo(x, y);
+        c.lineTo(x2, y2);
+        c.stroke();
+        const ang = Math.atan2(y2 - y, x2 - x),
+          l = 24 * (1 - t * 0.7);
+        c.lineWidth = 2 + grow * 0.5;
+        for (const side of [-1, 1]) {
+          const a = ang + side * 1.15 + 0.35 * dir;
+          c.beginPath();
+          c.moveTo(x, y);
+          c.lineTo(x + Math.cos(a) * l * 0.6, y + Math.abs(Math.sin(a)) * l);
+          c.stroke();
+        }
+      }
     }
+  };
+  for (let x = 0; x < W; x += 560) {
+    frond(x + 20, 1, 140, 40);
+    frond(x + 30, 1, 100, 62);
+    frond(x + 40, -1, 110, 46);
   }
-  void W;
 }
 
 export function sinkCell(
