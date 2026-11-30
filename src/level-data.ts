@@ -1,12 +1,6 @@
-import { lanternPilot, grovePilot } from './pilot-maps';
-import {
-  groveLong,
-  saltLong,
-  shaliLong,
-  qibliLong,
-  QIBLI_INSERTS,
-  shiftCol,
-} from './journey-maps';
+import { lanternPilot } from './pilot-maps';
+import { grove, saltLake, shaliTown, qibliDunes } from './oasis-maps';
+import type { Sig } from './sig-types';
 import {
   LANDMARK_WORLDS,
   LANDMARK_LEVELS,
@@ -297,6 +291,8 @@ export interface LevelMeta {
   mechanic: string;
   enemy: string;
   rows: string[];
+  /** Siwa and Giza: the stage's one signature system (see sig-types). */
+  sig?: Sig;
 }
 
 class Grid {
@@ -2148,254 +2144,6 @@ function harbourQuay() {
   return g.rows();
 }
 
-/* ─────────────── World 8: سيوة ─────────────── */
-/* بستان سيوة: thirst tutorial, palm shade, springs, a camel ride,
- * dates that open a palm-log shortcut over the sun, sink-sand between groves. */
-function siwaGrove() {
-  const g = new Grid(200, 15);
-  g.ground(0, 32);
-  g.set(3, 12, 'P');
-  g.set(7, 12, '@');
-  g.set(12, 12, 'ع');
-  g.set(12, 10, 'ش');
-  g.text(16, 9, 'BFB');
-  g.text(18, 12, 'o o');
-  g.set(22, 10, 'ش');
-  g.set(26, 12, 'ق');
-  // First sink stretch: keep moving, a spring waits in the shade beyond.
-  g.rect(33, 13, 52, 14, 'س');
-  g.set(42, 12, 'ق');
-  g.text(36, 12, 'o o o');
-  g.ground(53, 88);
-  g.set(55, 12, 'ع');
-  g.set(55, 10, 'ش');
-  g.set(60, 10, 'ش');
-  g.set(66, 10, 'ش');
-  g.set(72, 10, 'ش');
-  // Dates hang off a terrace — a short stair from the ground, then the ledge.
-  g.run(58, 63, 11, '-');
-  g.run(62, 76, 8, '-');
-  g.set(64, 7, 'ن');
-  g.set(69, 7, 'ن');
-  g.set(74, 7, 'ن');
-  g.text(64, 6, 'o o o o');
-  // A scorpion patrols under the dates terrace — the shortcut is guarded.
-  g.set(66, 12, 'ق');
-  g.set(80, 12, 'ق');
-  g.text(83, 9, 'B?B');
-  // Camel ride over a sink pit.
-  g.set(86, 12, 'Y');
-  g.rect(90, 13, 112, 14, 'س');
-  g.ground(113, 132);
-  g.set(114, 12, 'y');
-  g.set(116, 12, 'c');
-  g.set(120, 12, 'ع');
-  g.set(120, 10, 'ش');
-  // Long sun pit: the camel is the main path; dates open a high palm-log.
-  g.set(128, 12, 'Y');
-  g.ground(154, 199);
-  g.set(155, 12, 'y');
-  g.run(134, 150, 8, 'ف');
-  g.text(136, 7, 'o o o o o');
-  g.set(160, 12, 'ع');
-  g.set(160, 10, 'ش');
-  g.set(168, 12, 'ق');
-  g.text(172, 9, 'B?B');
-  // Secret up a short stair of ledges, in the last grove.
-  g.run(176, 179, 10, '-');
-  g.run(180, 184, 7, '-');
-  g.run(185, 190, 5, '-');
-  g.set(188, 4, 'G');
-  g.text(185, 4, 'ooo');
-  // …and the secret stair has its own guard.
-  g.set(186, 12, 'ق');
-  g.set(194, 12, 'E');
-  return g.rows();
-}
-
-/* سراب الملح: slippery salt crust, glare, and mirages (fakes vanish
- * underfoot; salt reveals the real ones). Three deliberate crossings —
- * floating pans ferry you over open brine — no hopscotch patching. */
-function siwaSalt() {
-  const g = new Grid(210, 15);
-  // Shore one: crust underfoot, the salt crystal, a spring, a first scorpion.
-  g.rect(0, 13, 30, 14, 'ل');
-  g.set(3, 12, 'P');
-  g.set(7, 12, '@');
-  g.set(12, 12, 'ع');
-  g.text(16, 9, 'BFB');
-  g.set(18, 12, 'ق');
-  // Crossing one — the ferry pan: open brine, one pan carries you over,
-  // sliding home onto both banks so you walk on and off. An optional
-  // mirage balcony rides above it; salt shows the real pans.
-  g.set(30, 13, 'M');
-  g.set(30, 14, '.'); // no stray tile under the pan's home cell
-  g.run(31, 37, 9, 'غ');
-  g.text(31, 8, 'oooo');
-  // Shore two: the long glare walk. Springs, guards, one rare shade palm.
-  g.rect(35, 13, 120, 14, 'ل');
-  g.set(45, 12, 'ق');
-  g.set(48, 12, 'ع');
-  g.text(60, 9, 'B?B');
-  g.set(64, 12, 'ق');
-  g.run(80, 86, 9, 'غ'); // optional high mirage walk over the glare
-  g.text(80, 8, 'oooo');
-  g.set(88, 12, 'ع');
-  g.set(96, 12, 'ق');
-  g.set(100, 12, 'c');
-  g.set(108, 12, 'ع');
-  g.set(114, 10, 'ش'); // rare shade
-  g.set(114, 12, 'ع');
-  // Crossings two and three — two ferry pans with a guarded shelf between.
-  g.set(120, 13, 'M');
-  g.set(120, 14, '.');
-  g.rect(125, 13, 140, 14, 'ل');
-  g.set(132, 12, 'ق');
-  g.text(136, 9, 'B?B');
-  g.set(140, 13, 'M');
-  g.set(140, 14, '.');
-  // Final shore: a step-pan up to the high mirage route and the secret.
-  g.rect(145, 13, 209, 14, 'ل');
-  g.set(152, 12, 'ع');
-  g.set(152, 10, 'M');
-  g.run(154, 166, 7, 'غ');
-  g.run(162, 168, 5, '-');
-  g.set(165, 4, 'G');
-  g.text(162, 4, 'ooo');
-  g.set(168, 12, 'ق');
-  g.set(176, 12, 'ع');
-  g.set(184, 12, 'ق');
-  g.set(200, 12, 'E');
-  return g.rows();
-}
-
-/* قلعة شالي: crumbling salt-mud, a vertical climb through the ruins,
- * shade under the walls, sand in the courtyards. */
-function siwaShali() {
-  const g = new Grid(190, 15);
-  g.ground(0, 24);
-  g.set(3, 12, 'P');
-  g.set(7, 12, '@');
-  g.set(12, 12, 'ع');
-  g.text(16, 9, 'BFB');
-  g.set(20, 12, 'ق');
-  // Courtyard of sink-sand, then the fortress rise.
-  g.rect(25, 13, 36, 14, 'س');
-  g.ground(37, 60);
-  g.set(40, 12, 'ع');
-  // The fortress is guarded: a scorpion holds the courtyard before the climb.
-  g.set(44, 12, 'ق');
-  // Climb: crumbling floors and solid ledges, shade under roofs.
-  g.run(46, 58, 10, 'X');
-  g.rect(59, 5, 64, 8, '#');
-  g.run(50, 56, 7, '-');
-  g.run(50, 54, 4, '-');
-  g.text(50, 3, 'ooo');
-  g.set(56, 12, 'ق');
-  g.run(62, 70, 10, '-');
-  // …and another paces the mid ledge.
-  g.set(66, 9, 'ق');
-  g.run(72, 82, 8, 'X');
-  g.run(74, 82, 5, '-');
-  g.rect(84, 3, 88, 6, '#');
-  g.run(76, 82, 2, '-');
-  g.text(76, 1, 'oooo');
-  g.set(88, 12, 'c');
-  g.set(92, 12, 'ع');
-  g.ground(61, 100);
-  g.set(96, 10, 'V');
-  g.run(100, 108, 7, '-');
-  g.run(110, 120, 5, 'X');
-  g.rect(112, 1, 124, 3, '#');
-  g.set(114, 8, 'ع');
-  g.set(116, 12, 'ق');
-  g.set(126, 12, 'ق');
-  g.ground(101, 128);
-  // Crumbling bridge over a sink courtyard; a spring waits in the shade.
-  // The sink starts flush with the ground: no stray one-tile hole.
-  g.run(129, 148, 9, 'X');
-  g.rect(129, 13, 150, 14, 'س');
-  g.set(140, 11, 'ع');
-  g.rect(142, 5, 150, 7, '#');
-  g.ground(151, 189);
-  g.set(154, 12, 'ع');
-  // A guard waits past the crumbling bridge. The blocks sit back over the
-  // spring, not over him, so you can still jump him.
-  g.set(160, 12, 'ق');
-  g.text(153, 9, 'B?B');
-  g.set(166, 12, 'ق');
-  // Secret in a high attic of the last tower.
-  g.rect(170, 5, 182, 8, '#');
-  g.run(166, 170, 10, '-');
-  g.run(168, 174, 7, '-');
-  g.run(172, 180, 4, '-');
-  g.set(178, 3, 'G');
-  g.text(172, 3, 'ooo');
-  g.set(184, 12, 'E');
-  return g.rows();
-}
-
-/* كثبان القِبْلي: a brisk sandboard down the dune, then a sandstorm you
- * navigate by a sound/light pulse, then the boss «القِبْلي». */
-function siwaQibli() {
-  const g = new Grid(220, 15);
-  g.ground(0, 219);
-  g.set(3, 12, 'P');
-  g.set(6, 12, '@');
-  g.text(10, 9, 'BFB');
-  g.text(16, 9, 'ooo o oo');
-  // Sandboard run: rocks to hop and dune mouths to clear at speed —
-  // the coins draw the safe line through every obstacle.
-  g.rect(8, 13, 110, 14, 'س');
-  for (const x of [18, 28, 40, 52, 64, 76, 88, 100]) {
-    g.text(x, 9, 'ooo');
-    if (x % 40 === 18) g.set(x + 8, 8, 'o');
-  }
-  // Sandstone teeth: two-high rocks you hop on the board.
-  for (const x of [34, 60, 86]) {
-    g.set(x, 12, '#');
-    g.set(x, 11, '#');
-    g.set(x - 1, 10, 'o');
-    g.set(x, 9, 'o');
-    g.set(x + 1, 10, 'o');
-  }
-  // Dune mouths: two-wide open pits, coins arcing over the lip.
-  for (const x of [46, 47, 96, 97]) {
-    g.set(x, 13, '.');
-    g.set(x, 14, '.');
-  }
-  g.text(44, 9, 'oooo');
-  g.text(94, 9, 'oooo');
-  g.set(48, 10, 'ش');
-  g.set(80, 12, 'ع');
-  // Storm approach: lanterns punch holes in the veil, scorpions in the dust.
-  g.set(112, 12, 'L');
-  g.set(118, 12, 'ق');
-  g.set(120, 12, 'c');
-  g.set(124, 12, 'ع');
-  g.set(128, 9, '!');
-  g.set(130, 12, 'ق');
-  g.set(132, 12, 'L');
-  // A salt crystal waits by the arena gate, so you never fight barehanded.
-  g.set(134, 12, '@');
-  // Arena lock wall, two springs the boss buries, sink patches, the Qibli.
-  g.rect(136, 0, 136, 8, '#');
-  g.rect(148, 13, 158, 14, 'س');
-  g.set(152, 12, 'ع');
-  g.set(166, 12, 'ع');
-  g.set(158, 12, 'L');
-  g.set(180, 12, 'Z');
-  g.rect(200, 0, 200, 8, '#');
-  g.set(208, 12, 'E');
-  // Secret off a high ledge early in the board run.
-  g.run(22, 26, 10, '-');
-  g.run(26, 30, 8, '-');
-  g.run(30, 38, 6, '-');
-  g.set(36, 5, 'G');
-  g.text(30, 5, 'ooo');
-  return g.rows();
-}
-
 export const LEVELS: LevelMeta[] = [
   {
     world: 0,
@@ -2835,68 +2583,86 @@ export const LEVELS: LevelMeta[] = [
     enemy: 'ريّس الميناء',
     rows: harbourQuay(),
   },
+  siwaStage(
+    'grove',
+    35,
+    'بستان سيوة',
+    'راس النخلة بتنطّطك لفوق… والبلح بيقع على ميعاد',
+    'siwa-noon',
+    440,
+    'نخل بينطّط وسباطات بلح بتقع على إيقاع: اقرا الإيقاع وعدّي',
+    'العقرب',
+    grove(),
+  ),
+  siwaStage(
+    'saltlake',
+    36,
+    'سراب الملح',
+    'قشرة الملح زلقة… والمية الضحلة بتتقّل رجليك',
+    'siwa-glare',
+    360,
+    'قشرة ملح بتزحلقك ومية مالحة بتهدّيك: استغل الاتنين',
+    'العقرب + السراب',
+    saltLake(),
+  ),
+  siwaStage(
+    'shali',
+    37,
+    'قلعة شالي',
+    'البلد القديمة بتقع: أرض بتفور وسقف بيوقع… وفي الآخر اجري',
+    'siwa-dusk',
+    360,
+    'بلد كرشيف بتتهد: أرضيات بتقع وسقف بيرمي طوب وهروب في الآخر',
+    'العقرب + الأرض اللي بتقع',
+    shaliTown(),
+  ),
   {
-    world: 7,
-    id: 'grove',
-    track: 35,
-    name: 'بستان سيوة',
-    subtitle: 'العطش بيأكل… امشي في ظل النخل، واشرب من العين، واركب الجمل',
-    theme: 'siwa',
-    timeOfDay: 'siwa-noon',
-    time: 440,
-    dark: 0,
-    mechanic: 'عطش وظل نخل وعيون، جمل تركبه، وبلح بيفتح اختصار فوق الرمل',
-    enemy: 'العقرب',
-    rows: groveLong(grovePilot(siwaGrove())),
-  },
-  {
-    world: 7,
-    id: 'saltlake',
-    track: 36,
-    name: 'سراب الملح',
-    subtitle: 'السراب بيبرق… في منصّة بتختفي وفي عين حقيقية، والملح بيبينلك',
-    theme: 'siwa',
-    timeOfDay: 'siwa-glare',
-    time: 340,
-    dark: 0,
-    mechanic: 'سراب وهمي وحقيقي، قشرة ملح زلقة، وأحواض ملحية طايرة',
-    enemy: 'العقرب + السراب',
-    rows: saltLong(siwaSalt()),
-  },
-  {
-    world: 7,
-    id: 'shali',
-    track: 37,
-    name: 'قلعة شالي',
-    subtitle: 'حيطان الكارشيف بتوقع من تحتك… والظل جوه الخرابة بيهدّي العطش',
-    theme: 'siwa',
-    timeOfDay: 'siwa-dusk',
-    time: 340,
-    dark: 0,
-    mechanic: 'قلعة كارشيف: بلاط بيفور، طلوع عمودي، وظل الحيطان ضد العطش',
-    enemy: 'العقرب + الأرض اللي بتقع',
-    rows: shaliLong(siwaShali()),
-  },
-  {
-    world: 7,
-    id: 'qibli',
-    track: 38,
+    ...siwaStage(
+      'qibli',
+      38,
+      'كثبان القِبْلي',
+      'الريح قدّامك وورا ضهرك… اقرا الهبّة، وبعدها القِبْلي',
+      'siwa-khamsin',
+      340,
+      'هبّات ريح بتتعلن قبلها: استخبّى منها أو اركبها، وبعدها القِبْلي',
+      'القِبْلي',
+      qibliDunes(),
+    ),
     bossTrack: 39,
     bossKind: 'qibli',
-    name: 'كثبان القِبْلي',
-    subtitle: 'اللوح بيجري على الكثيب… وبعد العاصفة، القِبْلي مستنيك',
-    theme: 'siwa',
-    timeOfDay: 'siwa-khamsin',
-    time: 320,
-    dark: 0,
     boss: true,
-    board: { fromCol: 8, toCol: shiftCol(QIBLI_INSERTS)(110), row: 12 },
-    stormFrom: shiftCol(QIBLI_INSERTS)(100),
-    mechanic:
-      'لوح رمل بيجري لوحده، عاصفة بتخفي الشاشة ورا النبضة، والقِبْلي على العين',
-    enemy: 'القِبْلي',
-    rows: qibliLong(siwaQibli()),
+    board: { fromCol: 152, toCol: 240, row: 12 },
+    stormFrom: 214,
+    gust: { push: 150, on: 2200, off: 2600 },
   },
 ];
+
+function siwaStage(
+  id: string,
+  track: number,
+  name: string,
+  subtitle: string,
+  timeOfDay: string,
+  time: number,
+  mechanic: string,
+  enemy: string,
+  map: { rows: string[]; sig: Sig },
+): LevelMeta {
+  return {
+    world: 7,
+    id,
+    track,
+    name,
+    subtitle,
+    theme: 'siwa',
+    timeOfDay,
+    time,
+    dark: 0,
+    mechanic,
+    enemy,
+    rows: map.rows,
+    sig: map.sig,
+  };
+}
 
 LEVELS.push(...LANDMARK_LEVELS);

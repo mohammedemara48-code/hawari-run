@@ -55,8 +55,13 @@ describe('authored levels', () => {
       const all = l.rows.join('');
       expect(all.includes('ع'), `${l.id} has a spring`).toBe(true);
     });
-    expect(siwa[0].rows.join('').includes('Y')).toBe(true);
-    expect(siwa[0].rows.join('').includes('ن')).toBe(true);
+    expect(siwa.map((l) => l.sig?.kind)).toEqual([
+      'grove',
+      'salt',
+      'shali',
+      'qibli',
+    ]);
+    expect(siwa[0].rows.join('').includes('A')).toBe(true);
     expect(siwa[1].rows.join('').includes('غ')).toBe(true);
     expect(siwa[2].rows.join('').includes('X')).toBe(true);
     expect(new Set(LEVELS.map((l) => l.mechanic)).size).toBe(44);

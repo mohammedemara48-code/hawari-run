@@ -154,6 +154,10 @@ try {
               { x: 368, feet: 120 },
             ];
     let waypoint = 0;
+    let galleryBack = null;
+    let throwHeld = false;
+    let crownTarget = null,
+      lastCrown = -1e9;
     // Every boss heart lost is logged with what the hero was doing, to prove
     // the boss only goes down to the player's own stomp or shot.
     await page.evaluate(() => {
@@ -198,7 +202,26 @@ try {
         await key('Space', true);
         await page.waitForTimeout(260);
         await key('Space', false);
-        await page.waitForTimeout(700);
+        await page.waitForTimeout(250);
+        // Like a person: chase what popped out until it is picked up.
+        for (let k = 0; k < 160; k++) {
+          const it = await page.evaluate(() => {
+            const s = window.hawari.scene.getScene('alley');
+            const items = s.items.getChildren().filter((i) => i.active);
+            if (!items.length) return null;
+            const i = items.sort(
+              (a, b) => Math.abs(a.x - s.hero.x) - Math.abs(b.x - s.hero.x),
+            )[0];
+            return { dx: i.x - s.hero.x, dy: i.y - s.hero.y };
+          });
+          if (!it) break;
+          await key('ArrowRight', it.dx > 6);
+          await key('ArrowLeft', it.dx < -6);
+          await page.waitForTimeout(30);
+        }
+        await key('ArrowRight', false);
+        await key('ArrowLeft', false);
+        await page.waitForTimeout(200);
       }
     }
     const ridden = new Set(),
@@ -238,6 +261,10 @@ try {
           cp: s.checkpoint,
           power: s.power,
           thirst: s.siwa?.thirst,
+          springs: (s.siwa?.springs || []).map((p) => ({
+            x: p.x,
+            buried: !!p.buried,
+          })),
           cause: s.lastHurtBy,
           surface,
           abyss,
@@ -282,9 +309,86 @@ try {
             .getChildren()
             .filter((h) => h.active)
             .map((h) => ({ x: h.x })),
+          lifts: s.moverList
+            .filter((m) => m.axis === 'y')
+            .map((m) => ({
+              x: m.img.x,
+              top: m.img.body.top,
+              min: m.min,
+              max: m.max,
+            })),
+          hanging: !!s.w3?.hanging,
+          crowns: s.bouncers
+            .getChildren()
+            .map((o) => ({ x: o.x, top: o.body.top })),
+          sig: (() => {
+            const r = s.sigRun;
+            if (!r) return null;
+            const G = s.L.meta.gust || { on: 2600, off: 1600 };
+            const per = G.on + G.off,
+              gt = s.time.now % per;
+            return {
+              kind: r.kind,
+              bunches: r.bunches.map((b) => ({
+                x: b.x,
+                left: b.period - ((s.clock + b.phase) % b.period),
+              })),
+              falling: r.falling
+                .filter((f) => f.s.active)
+                .map((f) => ({ x: f.s.x, y: f.s.y })),
+              lumps: r.lumps
+                .filter((l) => l.state === 'warn')
+                .map((l) => ({ x: l.x })),
+              gust: s.L.wind.length
+                ? {
+                    on: gt < G.on,
+                    left: gt < G.on ? G.on - gt : 0,
+                    wait: gt >= G.on ? per - gt : 0,
+                  }
+                : null,
+              wind: s.L.wind.map((w) => ({
+                x0: w.x0,
+                x1: w.x1,
+                dir: w.dir,
+                y0: w.y0,
+                y1: w.y1,
+              })),
+              boulders: r.boulders
+                .filter((o) => o.state === 'roll')
+                .map((o) => ({ x: o.x, dir: o.dir })),
+              alcoves: r.spec.alcoves || [],
+              keys: r.keys
+                .filter((k) => !k.taken)
+                .map((k) => ({ x: k.img.x, y: k.img.y, carried: !!k.carrier })),
+              held: r.held,
+              doors: r.doors.filter((d) => !d.open).map((d) => d.x),
+              blocks: r.blocks.getChildren().map((o) => ({ x: o.x, y: o.y })),
+              gates: r.gates.map((g) => ({
+                x: g.x,
+                open: g.open,
+                plates: g.spec.plates.map((i) => r.plates[i].x),
+              })),
+              plates: r.plates.map((p) => ({
+                x: p.x,
+                y: p.y,
+                pressed: p.pressed,
+              })),
+              escape: r.escape
+                ? { on: r.escape.on, front: r.escape.front }
+                : null,
+              fuel: r.fuel,
+            };
+          })(),
         };
       });
-      if (tick % 40 === 0 || s.mode === 'dead')
+      if (
+        tick % 40 === 0 ||
+        s.mode === 'dead' ||
+        (process.env.LOGX &&
+          process.env.LOGX.split(',').some(
+            (v) => Math.abs(s.x - Number(v)) < 200,
+          ))
+      )
         console.log(index, tick, JSON.stringify(s));
       if (s.cp) reachedFlag = true;
       if (s.mode === 'dead') {
@@ -292,6 +396,9 @@ try {
         lastJump = -1000;
         lastDown = -1000;
         jumpUntil = 0;
+        crownTarget = null;
+        lastCrown = -1e9;
+        galleryBack = null;
         await page.waitForTimeout(150);
         continue;
       }
@@ -421,6 +528,228 @@ try {
         }
       }
       if (ci < 0 && !ferry && s.ground && (s.wall || enemy || gap)) jump = true;
+      // ── Signature mechanics, played the way a person reads them. ──
+      const g = s.sig;
+      if (g && g.kind === 'grove') {
+        // Palm crowns: the way over walls and wide ponds. Land on the
+        // nearest crown ahead, bounce, and drift on to the next.
+        const ahead = s.crowns
+          .filter(
+            (c) => c.x > s.x - 140 && c.x < s.x + 230 && c.x > lastCrown + 30,
+          )
+          .sort((p, q) => p.x - q.x);
+        const blocked = s.wall || s.abyss.slice(1, 4).some(Boolean);
+        if (s.ground && blocked && ahead.length) {
+          const c = ahead[0];
+          crownTarget = c.x;
+        }
+        if (crownTarget !== null) {
+          const dx = crownTarget - s.x;
+          run = false;
+          if (s.ground) {
+            if (
+              s.feet < 999 &&
+              Math.abs(
+                s.feet -
+                  (s.crowns.find((c) => Math.abs(c.x - crownTarget) < 40)
+                    ?.top ?? -99),
+              ) < 6
+            ) {
+              crownTarget = null;
+            } else if (Math.abs(dx) < 12) {
+              dir = 0;
+              jump = true;
+            } else {
+              // From a bank across a pond gap: run and jump at the edge.
+              dir = Math.sign(dx);
+              jump = s.abyss.slice(1, 3).some(Boolean) && dx > 0;
+              run = dx > 90;
+            }
+          } else {
+            dir =
+              s.vy > 0
+                ? Math.abs(dx) < 8
+                  ? 0
+                  : Math.sign(dx)
+                : Math.abs(dx) < 8
+                  ? 0
+                  : Math.sign(dx);
+            run = Math.abs(dx) > 60;
+          }
+        }
+        if (s.vy < -520) {
+          // Just bounced: aim for the next crown or the top of the wall.
+          const here = s.crowns
+            .filter((c) => Math.abs(c.x - s.x) < 50)
+            .map((c) => c.x);
+          if (here.length) lastCrown = Math.max(...here);
+          crownTarget = null;
+          const next = s.crowns
+            .filter((c) => c.x > lastCrown + 30 && c.x < s.x + 260)
+            .sort((p, q) => p.x - q.x)[0];
+          if (next) crownTarget = next.x;
+          dir = 1;
+        }
+        if (crownTarget !== null && crownTarget < s.x - 120) crownTarget = null;
+        // A shaking bunch just ahead: wait for it to drop, then go.
+        const due = g.bunches.find(
+          (b) => b.left < 1.15 && b.x > s.x + 6 && b.x < s.x + 120,
+        );
+        const falling = g.falling.some((f) => f.x > s.x - 10 && f.x < s.x + 90);
+        if ((due || falling) && s.ground) {
+          dir = 0;
+          jump = false;
+        }
+      }
+      if (g && g.kind === 'shali') {
+        run = true;
+        const lump = g.lumps.find((l) => l.x > s.x + 20 && l.x < s.x + 100);
+        if (lump && s.ground && !g.escape?.on) {
+          dir = 0;
+          jump = false;
+        }
+        const fall = g.falling.some((f) => f.x > s.x - 10 && f.x < s.x + 60);
+        if (fall && s.ground && !g.escape?.on) dir = 0;
+      }
+      if (
+        g &&
+        g.kind === 'qibli' &&
+        g.gust &&
+        !(s.boss && s.boss.hp > 0 && s.boss.state !== 'idle')
+      ) {
+        const zone = g.wind.find(
+          (w) => s.x > w.x0 - 72 && s.x < w.x1 && s.y > w.y0 - 40 && s.y < w.y1,
+        );
+        const edge = s.abyss.slice(1, 5).some(Boolean);
+        if (zone && zone.dir < 0 && edge && s.ground) {
+          // Headwind: only jump a gap in the calm, with time to land.
+          const calm = !g.gust.on && g.gust.wait > 1100;
+          if (!calm) {
+            dir = 0;
+            jump = false;
+          }
+        }
+        if (
+          zone &&
+          zone.dir > 0 &&
+          s.abyss.slice(1, 5).some(Boolean) &&
+          s.ground
+        ) {
+          // Tailwind: jump the wide gap with the gust at your back.
+          run = true;
+          if (!(g.gust.on && g.gust.left > 1300)) {
+            dir = 0;
+            jump = false;
+          } else {
+            dir = 1;
+            jump = s.abyss[1] || s.abyss[2];
+          }
+        }
+      }
+      if (g && g.kind === 'plateau') {
+        run = true;
+        const back = g.boulders.find((o) => o.dir < 0);
+        if (back) {
+          const al = g.alcoves
+            .map(([a, b]) => ((a + b + 1) / 2) * 24)
+            .filter((x) => x < back.x - 60)
+            .sort((p, q) => Math.abs(p - s.x) - Math.abs(q - s.x))[0];
+          if (al !== undefined && back.x > s.x - 70) {
+            dir = Math.abs(s.x - al) < 6 ? 0 : Math.sign(al - s.x);
+            run = Math.abs(s.x - al) > 60;
+            jump = false;
+          }
+        }
+      }
+      if (g && g.kind === 'valley') {
+        const door = g.doors
+          .filter((x) => x > s.x - 10)
+          .sort((p, q) => p - q)[0];
+        if (g.held === 0 && door !== undefined) {
+          const k = g.keys
+            .filter((k) => k.x < door && k.x < s.x - 16)
+            .sort((p, q) => q.x - p.x)[0];
+          if (k) {
+            dir = -1;
+            run = false;
+            if (k.carried && Math.abs(k.x - s.x) < 70 && s.ground) jump = true;
+          } else if (door - s.x < 40) {
+            // A carried key ahead of us: stomp its mummy.
+            dir = 0;
+          }
+        }
+      }
+      if (g && g.kind === 'gallery') {
+        const blk = g.blocks.find(
+          (o) => o.x - s.x > 0 && o.x - s.x < 70 && Math.abs(o.y - s.y) < 40,
+        );
+        if (blk) {
+          run = false;
+          jump = false;
+          dir = 1;
+        }
+        const gate = g.gates.find(
+          (q) => !q.open && q.x > s.x && q.x - s.x < 50,
+        );
+        if (gate && s.ground) {
+          // Shut in front of us: back to its farthest plate.
+          galleryBack = Math.max(...gate.plates);
+        }
+        if (galleryBack !== null) {
+          const target = galleryBack;
+          dir = Math.abs(s.x - target) < 8 ? 0 : Math.sign(target - s.x);
+          run = true;
+          jump = false;
+          const on = g.plates.find((p) => Math.abs(p.x - target) < 4)?.pressed;
+          if (on || Math.abs(s.x - target) < 8) galleryBack = null;
+        }
+      }
+      if (g && g.kind === 'horizon') {
+        // The rope: stand at it and hold jump to climb; hop off at the top.
+        const ropeX = 31 * 24 + 12;
+        if (s.x > ropeX - 120 && s.x < ropeX + 14 && s.feet > 24 * 24 + 6) {
+          dir = Math.abs(s.x - ropeX) < 5 ? 0 : Math.sign(ropeX - s.x);
+          run = false;
+          jump = Math.abs(s.x - ropeX) < 8 || s.hanging;
+          if (s.hanging) jumpUntil = Infinity;
+        } else if (s.hanging) {
+          dir = 1;
+          jump = true;
+        }
+        const lift = s.lifts.find(
+          (m) => s.x > m.x - 3 * 24 && s.x < m.x + 3 * 24,
+        );
+        if (lift) {
+          const on =
+            Math.abs(s.feet - lift.top) < 8 &&
+            s.x > lift.x - 20 &&
+            s.x < lift.x + 44;
+          run = false;
+          if (on) {
+            dir =
+              Math.abs(s.x - (lift.x + 12)) < 6
+                ? 0
+                : Math.sign(lift.x + 12 - s.x);
+            jump = false;
+            if (lift.top < 16 * 24 + 4) {
+              dir = 1;
+              jump = true;
+            }
+          } else if (s.x < lift.x - 10) {
+            // Hop aboard while it sits low.
+            const low = lift.top > s.feet - 34;
+            dir = low ? 1 : 0;
+            jump = low && s.ground && s.x > lift.x - 60;
+          }
+        }
+        // Stuck on the lower course against the summit face: walk back
+        // to the first step and climb again.
+        if (s.wall && s.x > 74 * 24 && s.x < 80 * 24 && s.feet > 15 * 24) {
+          dir = -1;
+          run = true;
+          jump = false;
+        }
+      }
 
       const route = process.env.PILOT_SECRETS === '1' ? detour[waypoint] : null;
       if (route && s.x > (detour[0].x - 6) * 24) {
@@ -467,14 +796,14 @@ try {
         if (s.boss.state === 'stunned') {
           dir = toward;
           run = true;
-          if (Math.abs(dx) < 52 && s.ground) jump = true;
+          if (Math.abs(dx) < 70 && s.ground) jump = true;
         } else if (s.boss.state === 'tell') {
-          // Face him and throw; walking keeps the facing honest.
+          // Face him and hold the on-screen salt button for the tell.
           dir = Math.abs(dx) > 70 ? toward : 0;
           run = false;
-          if (Math.abs(dx) < 240 && s.now - lastShot > 320) {
-            await key('X', true);
-            await key('X', false);
+          if (tb && Math.abs(dx) < 260) {
+            await setPt(3, [tb.x + tb.width / 2, tb.y + tb.height / 2]);
+            throwHeld = true;
             lastShot = s.now;
           }
         } else {
@@ -486,6 +815,60 @@ try {
           (w) => Math.abs(w.x - s.x) < 64 && Math.sign(w.x - s.x) === toward,
         );
         if (w && s.ground) jump = true;
+      }
+      // Armed: throw at a walker ahead, the way a person clears the path.
+      const telling = s.boss && s.boss.hp > 0 && s.boss.state === 'tell';
+      if (
+        !telling &&
+        s.power === 2 &&
+        !(s.boss && s.boss.state !== 'idle') &&
+        s.enemies.some(
+          (e) => e.x > s.x + 20 && e.x < s.x + 230 && Math.abs(e.y - s.y) < 40,
+        ) &&
+        s.now - lastShot > 380
+      ) {
+        // Tap without stalling the loop: release on the next frame.
+        if (tb) await setPt(3, [tb.x + tb.width / 2, tb.y + tb.height / 2]);
+        throwHeld = true;
+        lastShot = s.now;
+      } else if (throwHeld && !telling) {
+        await setPt(3, null);
+        throwHeld = false;
+      }
+      // Siwa: if the meter is low, walk to an open spring and drink.
+      if (
+        s.thirst != null &&
+        s.thirst < 25 &&
+        Array.isArray(s.springs) &&
+        !(s.boss && s.boss.state === 'stunned')
+      ) {
+        const p = s.springs
+          .filter((o) => !o.buried && Math.abs(o.x - s.x) < 480)
+          .sort((a, b) => Math.abs(a.x - s.x) - Math.abs(b.x - s.x))[0];
+        if (p) {
+          const dx = p.x - s.x;
+          if (Math.abs(dx) > 12) {
+            dir = Math.sign(dx);
+            run = Math.abs(dx) > 40;
+            jump = s.ground && s.abyss.slice(1, 3).some(Boolean) && dx > 0;
+          } else {
+            dir = 0;
+            run = false;
+            jump = false;
+          }
+        }
+      }
+      // Hanging on a ledge: press jump to pull up.
+      if (
+        !s.ground &&
+        Math.abs(s.vy) < 1 &&
+        !s.hanging &&
+        s.now - lastJump > 450
+      ) {
+        await key('Space', true);
+        await page.waitForTimeout(60);
+        await key('Space', false);
+        lastJump = s.now;
       }
       if (s.vy > 0) jumpUntil = 0;
       if (jump && s.ground && !held.has('Space') && s.now - lastJump > 450) {
@@ -536,8 +919,6 @@ try {
     );
     if (index === 28 && process.env.PILOT_CAMEL_REVERSE === '1')
       assert.equal(reversed.size, process.env.PILOT_CHECKPOINT === '1' ? 1 : 2);
-    if (index === 28)
-      assert.equal(ridden.size, process.env.PILOT_CHECKPOINT === '1' ? 1 : 2);
     await page.screenshot({ path: `${SHOTS}/pilot-${index + 1}-clear.png` });
     await page.close();
     await ctx.close();

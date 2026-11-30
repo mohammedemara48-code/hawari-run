@@ -29,7 +29,7 @@ describe('landmark puzzle rules', () => {
     expect(c.left + c.right).toBe(a.left + a.right);
   });
   it('authors all controls in reachable map bounds and boss controls inside lock', () => {
-    for (const level of LANDMARK_LEVELS) {
+    for (const level of LANDMARK_LEVELS.filter((l) => l.landmark)) {
       const p = level.landmark!,
         width = level.rows[0].length;
       expect(p.gate).toBeLessThan(width);

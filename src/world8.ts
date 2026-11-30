@@ -3,6 +3,7 @@
 // boss «القِبْلي» — a living south-wind sandstorm. Salt mid-charge (or
 // luring his slam onto an open spring) knocks him down; only a stomp on
 // his exposed tail takes a heart. Salt also shatters mirages.
+import { gustSoon } from './signature';
 import Phaser from 'phaser';
 import { camelGroundY } from './camel-ground';
 import type { Alley } from './game';
@@ -667,7 +668,8 @@ export function updateQibliBoss(s: Alley, time: number) {
       tex('idle' + (Math.floor(time / 280) % 2));
       boss.setVelocityX(toHero * P([40, 52, 64]));
       boss.setVelocityY(Math.sin(time / 280) * 20);
-      if (over && !waving()) {
+      // Never start an attack under a gust: one thing to read at a time.
+      if (over && !waving() && !gustSoon(s, time)) {
         boss.setVelocityX(0);
         if (Math.abs(s.hero.x - boss.x) > 300) {
           // Too far for the salt to reach: close in before telling.
@@ -735,11 +737,16 @@ export function updateQibliBoss(s: Alley, time: number) {
       tex('bury');
       boss.setVelocity(0, 0);
       if (over) {
-        const open = w.springs.filter((p) => !p.buried);
-        const p = open.sort(
-          (a, b) => Math.abs(a.x - s.hero.x) - Math.abs(b.x - s.hero.x),
-        )[0];
-        if (p) burySpring(s, w, p);
+        // Only dunes in the arena, and never the last one: a long fight
+        // must still have a spring you can drink from.
+        const local = w.springs.filter((p) => Math.abs(p.x - boss.x) < 800);
+        const open = local.filter((p) => !p.buried);
+        if (open.length > 1) {
+          const p = open.sort(
+            (a, b) => Math.abs(a.x - s.hero.x) - Math.abs(b.x - s.hero.x),
+          )[0];
+          if (p) burySpring(s, w, p);
+        }
         st.state = 'hover';
         st.until = time + P([800, 700, 560]);
       }

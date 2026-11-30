@@ -737,6 +737,8 @@ export function paintLevel(
               L.at(col - 1, row) !== '/',
               L.meta.timeOfDay === 'moon',
             );
+          else if (ch === '%' && theme === 'giza')
+            ropeCell(c, x, y, row, L.at(col, row - 1) !== '%');
           else if (ch === '%')
             netCell(c, x, y, col, row, L.at(col, row - 1) !== '%');
           else if (ch === 'w' || ch === 'x')
@@ -2068,4 +2070,32 @@ export function makeParallax(
       }
     }
   });
+}
+
+/** Giza: a rope ladder hung down the pyramid casing from a bronze peg. */
+function ropeCell(
+  c: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  row: number,
+  top: boolean,
+) {
+  for (const rx of [x + 5, x + 17]) {
+    c.fillStyle = '#6a4a26';
+    c.fillRect(rx - 1, y, 3, 24);
+    c.fillStyle = '#c89a58';
+    for (let k = 0; k < 24; k += 4)
+      c.fillRect(rx - 1, y + k + ((row + k / 4) % 2) * 2, 3, 1);
+  }
+  c.fillStyle = '#8a6434';
+  c.fillRect(x + 4, y + 10, 16, 3);
+  c.fillStyle = '#d8b070';
+  c.fillRect(x + 4, y + 10, 16, 1);
+  if (top) {
+    c.fillStyle = '#4a3a22';
+    c.fillRect(x + 2, y - 3, 20, 5);
+    c.fillStyle = '#e0b048';
+    c.fillRect(x + 3, y - 3, 3, 3);
+    c.fillRect(x + 18, y - 3, 3, 3);
+  }
 }

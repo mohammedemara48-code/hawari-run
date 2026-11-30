@@ -1,4 +1,5 @@
 import { updateLandmark } from './landmark-world';
+import { sigDark, sigLights, updateSignature } from './signature';
 import Phaser from 'phaser';
 import { camelGroundY } from './camel-ground';
 import type { Alley } from './game';
@@ -30,9 +31,10 @@ export function updateDarkness(scene: Alley) {
     sx = cam.scrollX,
     sy = cam.scrollY;
   rt.clear();
+  const torch = sigDark(scene);
   rt.fill(
     scene.L.meta.theme === 'tomb' ? 0x080402 : 0x05061a,
-    Math.min(0.95, scene.L.meta.dark + scene.darkBoost),
+    torch?.alpha ?? Math.min(0.95, scene.L.meta.dark + scene.darkBoost),
   );
   const light = (x: number, y: number, r: number, a = 1) => {
     if (
@@ -51,8 +53,10 @@ export function updateDarkness(scene: Alley) {
   light(
     scene.hero.x,
     scene.hero.y,
-    (scene.L.meta.theme === 'tomb' ? 92 : 120) + Math.sin(scene.clock * 3) * 3,
+    (torch?.radius ?? (scene.L.meta.theme === 'tomb' ? 92 : 120)) +
+      Math.sin(scene.clock * 3) * 3,
   );
+  sigLights(scene, light);
   const radius = (scene.L.meta.lanternRadius ?? 4) * TILE;
   for (const l of scene.lanterns)
     light(l.img.x, l.img.y, l.lit ? radius * 1.05 : 46, l.lit ? 1 : 0.7);
@@ -257,6 +261,7 @@ export function updateWorld(scene: Alley, time: number, dt: number) {
   updateLuxorWorld(scene, time, dt);
   updateSiwaWorld(scene, time, dt);
   updateLandmark(scene, time, dt);
+  updateSignature(scene, time, dt);
   if (scene.sail && !scene.sail.on) sailIdle(scene, scene.sail);
   if (scene.crane) craneIdle(scene, scene.crane, time, dt);
   if (scene.water) {

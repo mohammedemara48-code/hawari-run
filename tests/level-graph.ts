@@ -220,17 +220,35 @@ export function canJump(u: Surface, v: Surface) {
   if (rise <= 0) return gap <= 5 + Math.floor(-rise / 2);
   return gap <= [5, 4, 3, 2][rise];
 }
-export function reach(L: Parsed) {
+export function reach(L: Parsed, from?: number) {
   const S = surfaces(L);
   const startRow = L.start.row + 1;
-  const first = S.findIndex(
-    (s) => s.row === startRow && s.c0 <= L.start.col && s.c1 >= L.start.col,
-  );
+  const first =
+    from ??
+    S.findIndex(
+      (s) => s.row === startRow && s.c0 <= L.start.col && s.c1 >= L.start.col,
+    );
   const seen = new Set<number>([first]);
   const edges = (i: number) => {
     const u = S[i],
       next: number[] = [];
     S.forEach((v, j) => j !== i && canJump(u, v) && next.push(j));
+    // Siwa tailwind: a warned gust at your back carries a jump much further
+    // (it pushes and lifts), so wide dune mouths inside a '>' field link up.
+    for (const w of L.wind) {
+      if (w.dir < 0 || L.meta.theme !== 'siwa') continue;
+      const inside = (s: Surface) =>
+        (s.row - 1) * TILE + TILE / 2 > w.y0 &&
+        (s.row - 1) * TILE + TILE / 2 < w.y1 &&
+        s.c1 * TILE + TILE > w.x0 &&
+        s.c0 * TILE < w.x1;
+      if (!inside(u)) continue;
+      S.forEach((v, j) => {
+        const gap = v.c0 - u.c1 - 1;
+        if (j !== i && inside(v) && gap > 0 && gap <= 13 && u.row - v.row <= 1)
+          next.push(j);
+      });
+    }
     // Zip lines: grab the start, ride to the end, drop to anything below it.
     for (const { a, b } of L.lines) {
       const hands = u.row - a.row;

@@ -372,7 +372,9 @@ export function updateNet(
   }
   if (!w3.hanging) {
     w3.hanging = true;
-    s.hint('net', 'الشبكة بتتسلق! اطلع بالنطّ، وانزل لتحت، ونطّ من فوقها');
+    if (s.L.meta.theme === 'giza')
+      s.hint('rope', 'الحبل بيتسلق! اطلع بالنطّ… ومن فوق نطّ على الحجر');
+    else s.hint('net', 'الشبكة بتتسلق! اطلع بالنطّ، وانزل لتحت، ونطّ من فوقها');
   }
   hb.setAllowGravity(false);
   const atTop = hb.bottom <= net.y + 10;

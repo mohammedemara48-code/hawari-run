@@ -18,8 +18,8 @@ describe('three-level pilot scope and restoration layout', () => {
   });
   for (const [i, width] of [
     [0, 300],
-    [28, 560],
-    [32, 510],
+    [28, 460],
+    [32, 440],
   ])
     it(`level${i + 1} has one safe middle checkpoint`, () => {
       const l = parseLevel(i);
@@ -32,11 +32,12 @@ describe('three-level pilot scope and restoration layout', () => {
       expect(l.at(cp.col, cp.row + 1)).toBe('#');
       expect(LEVELS[i].rows.join('').split('c')).toHaveLength(2);
     });
-  it('keeps the last mirror beyond the checkpoint and all controls on safe floor', () => {
-    const l = parseLevel(32),
+  it('puts the horizon prism puzzle on the summit, past the checkpoint', () => {
+    const l = parseLevel(35),
       p = l.meta.landmark!;
-    expect(p.stations).toEqual([56, 238, 440]);
-    for (const col of p.stations) expect(l.at(col, 15)).toBe('#');
-    expect(p.stations[2]).toBeGreaterThan(l.checkpoint!.col);
+    const floor = l.boss!.row + 1;
+    for (const col of p.stations) expect(l.at(col, floor)).toBe('#');
+    expect(p.stations[0]).toBeGreaterThan(l.checkpoint!.col);
+    expect(l.rows).toBeGreaterThan(40);
   });
 });

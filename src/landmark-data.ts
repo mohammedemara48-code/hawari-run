@@ -1,38 +1,12 @@
-import { plateauPilot } from './pilot-maps';
-import {
-  gizaValley,
-  gizaGallery,
-  gizaHorizon,
-  VALLEY,
-  GALLERY,
-  HORIZON,
-} from './giza-maps';
 import type { LevelMeta, WorldMeta } from './level-data';
+import type { Sig } from './sig-types';
 import {
-  plateauLong,
-  valleyLong,
-  galleryLong,
-  horizonLong,
-  PLATEAU_INSERTS,
-  VALLEY_INSERTS,
-  GALLERY_INSERTS,
-  HORIZON_INSERTS,
-  shiftCol,
-  type Insert,
-} from './journey-maps';
-
-/** Puzzle columns follow the map when new sections are spliced in. */
-const moved = (
-  p: { stations: number[]; gate: number; target: number[] },
-  inserts: Insert[],
-) => {
-  const to = shiftCol(inserts);
-  return { ...p, stations: p.stations.map(to), gate: to(p.gate) };
-};
-const PLATEAU = moved(
-  { stations: [56, 158, 270], gate: 291, target: [1, 3, 2] },
-  PLATEAU_INSERTS,
-);
+  plateauChase,
+  valleyTemple,
+  galleryBlocks,
+  horizonClimb,
+  HORIZON_PUZZLE,
+} from './pyramid-maps';
 
 export const LANDMARK_WORLDS: WorldMeta[] = [
   {
@@ -94,10 +68,10 @@ const names = [
 ];
 const hooks = [
   [
-    'دوّر العاكس لتوصل النور',
-    'وصل شعاعين بنفس الوقت',
-    'النور لازم يعدّي من ثلاث عواكس',
-    'اعكس النور على خنفساء المنشور',
+    'حجر ضخم بيتدحرج وراك: اجري، ومرة بييجي من قدّام فانزل في الحفرة',
+    'معبد ضلمة: الشعلة بتخلص، المباخر بتولّعها، والمفاتيح بتفتح الأبواب',
+    'زق الحجر على الزرار: البوابة تفتح، وفي زرار عليك تقف عليه وتجري',
+    'اطلع الهرم من تحت لفوق، وفوق خنفساء المنشور مستنياك',
   ],
   [
     'استخبى ورا الشرافة لحد الفانوس ما يعدّي',
@@ -155,36 +129,44 @@ function map(group: number, variant: number) {
   if (variant === 3) put(width - 12, 14, 'Z');
   return cells.map((row) => row.join(''));
 }
-const authored: Record<number, () => string[]> = {
-  0: () => plateauLong(plateauPilot()),
-  1: () => valleyLong(gizaValley()),
-  2: () => galleryLong(gizaGallery()),
-  3: () => horizonLong(gizaHorizon()),
+/** Giza: the hand-made stages (rows + signature); citadel and rashid keep
+ * the shared generator. */
+const giza: Record<number, () => { rows: string[]; sig: Sig }> = {
+  0: plateauChase,
+  1: valleyTemple,
+  2: galleryBlocks,
+  3: horizonClimb,
 };
-const custom: Record<number, Partial<LandmarkPuzzle>> = {
-  0: PLATEAU,
-  1: moved(VALLEY, VALLEY_INSERTS),
-  2: moved(GALLERY, GALLERY_INSERTS),
-  3: moved(HORIZON, HORIZON_INSERTS),
-};
+const gizaTime = [440, 400, 420, 420];
 export const LANDMARK_LEVELS: LevelMeta[] = Array.from(
   { length: 12 },
   (_, i) => {
     const group = Math.floor(i / 4),
       variant = i % 4;
+    const made = giza[i]?.();
+    const puzzle: LandmarkPuzzle = {
+      kind: (['light', 'stealth', 'balance'] as const)[group],
+      variant,
+      stations:
+        variant === 3
+          ? group === 1
+            ? [116, 122]
+            : [118]
+          : group === 1
+            ? [58, 76, 91].slice(0, Math.min(3, variant + 1))
+            : [59],
+      gate: variant === 3 ? 136 : 101 + variant * 8,
+      target: group === 2 ? [variant + 1] : [],
+    };
     return {
       world: 8 + group,
       id: LANDMARK_IDS[i],
       name: names[group][variant],
       subtitle: subtitles[group],
       theme: (['giza', 'citadel', 'rashid'] as const)[group],
-      time:
-        i === 0
-          ? 440
-          : i < 4
-            ? [0, 460, 500, 560][variant]
-            : 260 + variant * 20,
-      dark: 0,
+      time: made ? gizaTime[i] : 260 + variant * 20,
+      // The valley temple is dark inside; your torch is the light.
+      dark: i === 1 ? 0.9 : 0,
       track: 40 + i,
       timeOfDay: `landmark-${i}`,
       boss: variant === 3,
@@ -195,35 +177,15 @@ export const LANDMARK_LEVELS: LevelMeta[] = Array.from(
       bossTrack: variant === 3 ? 52 + group : undefined,
       mechanic: hooks[group][variant],
       enemy: ['خنافس الهضبة', 'عين الحارس', 'قطط المخزن'][group],
-      landmark: {
-        kind: (['light', 'stealth', 'balance'] as const)[group],
-        variant,
-        stations:
-          i === 0
-            ? [56, 158, 270]
-            : variant === 3
-              ? group === 0
-                ? [115, 120, 125]
-                : group === 1
-                  ? [116, 122]
-                  : [118]
-              : group === 0
-                ? [56, 66, 76].slice(0, Math.min(3, variant + 1))
-                : group === 1
-                  ? [58, 76, 91].slice(0, Math.min(3, variant + 1))
-                  : [59],
-        gate: i === 0 ? 291 : variant === 3 ? 136 : 101 + variant * 8,
-        target:
-          i === 0
-            ? [1, 3, 2]
-            : group === 0
-              ? [1, 3, 2].slice(0, Math.min(3, variant + 1))
-              : group === 2
-                ? [variant + 1]
-                : [],
-        ...custom[i],
-      },
-      rows: authored[i] ? authored[i]() : map(group, variant),
+      // Giza keeps the mirror puzzle for the prism scarab only.
+      landmark:
+        group === 0
+          ? variant === 3
+            ? { ...puzzle, kind: 'light', ...HORIZON_PUZZLE }
+            : undefined
+          : puzzle,
+      rows: made ? made.rows : map(group, variant),
+      sig: made?.sig,
     };
   },
 );

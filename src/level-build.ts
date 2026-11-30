@@ -1,5 +1,7 @@
 import { buildReadability } from './readability';
 import { buildLandmark } from './landmark-world';
+import { buildSignature } from './signature';
+import { makeSigArt } from './sig-art';
 import Phaser from 'phaser';
 import type { Alley } from './game';
 import { EDGE, body } from './game-shared';
@@ -31,6 +33,7 @@ export function loadLevel(scene: Alley) {
   scene.crane = undefined;
   scene.siwa = undefined;
   scene.landmark = undefined;
+  scene.sigRun = undefined;
   scene.darkBoost = 0;
   scene.wheels = [];
   scene.swimming = false;
@@ -48,6 +51,7 @@ export function loadLevel(scene: Alley) {
   scene.zip = null;
   const L = (scene.L = parseLevel(scene.level));
   prepareWorldArt(scene, L.meta);
+  makeSigArt(scene);
   const meta = L.meta,
     pal = PALETTES[meta.theme];
   scene.spec = {
@@ -216,6 +220,7 @@ export function loadLevel(scene: Alley) {
     scene.physics.add.collider(scene.hero, scene.landmark.gates);
     scene.physics.add.collider(scene.hero, scene.landmark.platforms);
   }
+  scene.sigRun = buildSignature(scene);
   scene.buildColliders();
   scene.clearSpawnCamp();
   buildReadability(scene);

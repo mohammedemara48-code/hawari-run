@@ -549,20 +549,56 @@ export function parseLevel(index: number): Parsed {
     const b = (ends as Tagged[]).find((e) => e.tag === a.tag);
     if (b) out.lines.push({ a, b });
   }
-  // Wind: merge cells into bounding boxes per direction.
-  for (const dir of [1, -1]) {
-    const cells = windCells.filter(
-      (w) => Math.sign(w.col) === dir || (w.col === 0 && dir === 1),
-    );
-    if (!cells.length) continue;
-    out.wind.push({
-      x0: Math.min(...cells.map((c) => c.x)) - TILE / 2,
-      x1: Math.max(...cells.map((c) => c.x)) + TILE / 2,
-      y0: Math.min(...cells.map((c) => c.y)) - TILE / 2,
-      y1: Math.max(...cells.map((c) => c.y)) + TILE / 2,
-      dir,
-    });
-  }
+  // Wind: merge cells into bounding boxes per direction. Siwa's dunes have
+  // several separate gust fields (and calm lee behind each standing stone),
+  // so there every connected patch of cells is its own box.
+  const patches = (cells: Pt[]) => {
+    if (meta.theme !== 'siwa') return [cells];
+    const left = new Map(cells.map((p) => [Math.abs(p.col) + ',' + p.row, p]));
+    const groups: Pt[][] = [];
+    for (const p of cells) {
+      const k0 = Math.abs(p.col) + ',' + p.row;
+      if (!left.has(k0)) continue;
+      const group: Pt[] = [];
+      const todo = [p];
+      left.delete(k0);
+      while (todo.length) {
+        const q = todo.pop()!;
+        group.push(q);
+        const c = Math.abs(q.col);
+        for (const [dc, dr] of [
+          [1, 0],
+          [-1, 0],
+          [0, 1],
+          [0, -1],
+        ]) {
+          const k = c + dc + ',' + (q.row + dr);
+          const n = left.get(k);
+          if (n) {
+            left.delete(k);
+            todo.push(n);
+          }
+        }
+      }
+      groups.push(group);
+    }
+    return groups;
+  };
+  for (const dir of [1, -1])
+    for (const cells of patches(
+      windCells.filter(
+        (w) => Math.sign(w.col) === dir || (w.col === 0 && dir === 1),
+      ),
+    )) {
+      if (!cells.length) continue;
+      out.wind.push({
+        x0: Math.min(...cells.map((c) => c.x)) - TILE / 2,
+        x1: Math.max(...cells.map((c) => c.x)) + TILE / 2,
+        y0: Math.min(...cells.map((c) => c.y)) - TILE / 2,
+        y1: Math.max(...cells.map((c) => c.y)) + TILE / 2,
+        dir,
+      });
+    }
   return out;
 }
 /** Moving-object geometry shared with the scene. */

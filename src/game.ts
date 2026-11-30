@@ -1,5 +1,6 @@
 import { hasAdminAccess } from './admin';
 import type { LandmarkState } from './landmark-world';
+import type { SigRun } from './signature';
 import Phaser from 'phaser';
 import { skinKey } from './skins';
 import { makeArt } from './art';
@@ -222,6 +223,7 @@ export class Alley extends Phaser.Scene {
   /** World 8 (سيوة): thirst, dunes, camels, board, storm. */
   siwa?: W8;
   landmark?: LandmarkState;
+  sigRun?: SigRun;
   dropUntil = 0;
   downSince = 0;
   keys!: Record<string, Phaser.Input.Keyboard.Key>;
@@ -901,6 +903,18 @@ export class Alley extends Phaser.Scene {
     this.lastGround = -1000;
     this.riseVy = -v;
     sound.fx('bounce');
+    const deco = s.getData('deco') as Phaser.GameObjects.Image | undefined;
+    if (deco && !this.tweens.isTweening(deco)) {
+      this.tweens.add({
+        targets: deco,
+        scaleY: 0.78,
+        scaleX: 1.08,
+        y: deco.y + 4,
+        duration: 80,
+        yoyo: true,
+      });
+      this.burst(deco.x, deco.y - 6, 0x6ab04a, 5);
+    }
     this.tweens.add({
       targets: s,
       scaleY: 0.65,

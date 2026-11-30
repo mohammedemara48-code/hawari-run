@@ -21,11 +21,17 @@ export interface LandmarkState {
   ink: Phaser.GameObjects.Graphics;
   label: Phaser.GameObjects.Text;
 }
+/** Vertical offset of the puzzle from the classic floor (y = 360), so the
+ *  same staging works on a summit high up the horizon pyramid. */
+export function landmarkDy(s: Alley) {
+  return s.L.boss ? (s.L.boss.row + 1) * TILE - 360 : 0;
+}
 export function buildLandmark(s: Alley): LandmarkState | undefined {
   const p = s.L.meta.landmark;
   if (!p) return;
   const gates: Img[] = [];
-  for (let r = 10; r < 15; r++)
+  const dr = Math.round(landmarkDy(s) / TILE);
+  for (let r = 10 + dr; r < 15 + dr; r++)
     gates.push(
       s.physics.add
         .staticImage(p.gate * TILE + 12, r * TILE + 12, 'landmark-gate')
@@ -110,13 +116,14 @@ export function updateLandmark(s: Alley, time: number, dt: number) {
   w.downWas = down;
   const g = w.ink;
   g.clear();
+  const dy = landmarkDy(s);
   // Dark outlined staging panels separate controls from painted masonry.
   for (const col of p.stations) {
     const x = col * TILE + 12;
     g.fillStyle(0x0b1b24, 0.9);
-    g.fillRoundedRect(x - 23, 291, 46, 48, 5);
+    g.fillRoundedRect(x - 23, 291 + dy, 46, 48, 5);
     g.lineStyle(2, 0xffd778, 1);
-    g.strokeRoundedRect(x - 23, 291, 46, 48, 5);
+    g.strokeRoundedRect(x - 23, 291 + dy, 46, 48, 5);
     if (w.kind === 'balance') {
       g.fillStyle(0xf2ca7b);
       g.fillCircle(x, 308, 9);
@@ -139,7 +146,7 @@ export function updateLandmark(s: Alley, time: number, dt: number) {
   if (w.kind === 'light') {
     p.stations.forEach((col, i) => {
       const x = col * TILE + 12,
-        y = 310;
+        y = 310 + dy;
       if (pressed && near === i) {
         w.values[i] = (w.values[i] + 1) % 4;
         sound.fx('clack');
@@ -287,7 +294,7 @@ export function updateLandmark(s: Alley, time: number, dt: number) {
       cam.x + 8,
       cam.right - w.label.width - 8,
     ),
-    178,
+    178 + dy,
   );
 }
 export function landmarkBossContact(s: Alley, above: boolean) {

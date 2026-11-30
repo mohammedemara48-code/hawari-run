@@ -345,8 +345,8 @@ export function buildColliders(scene: Alley) {
     scene.contact(e as Sprite),
   );
   scene.physics.add.overlap(hero, scene.hazards, (_h, hz) =>
-    (hz as Sprite).getData('kind') === 'bolt'
-      ? scene.hurt('bolt', true)
+    ['bolt', 'datefall', 'lump'].includes((hz as Sprite).getData('kind'))
+      ? scene.hurt((hz as Sprite).getData('kind'), true)
       : scene.hurt(),
   );
   scene.physics.add.collider(scene.hazards, scene.terrain, (h) => {

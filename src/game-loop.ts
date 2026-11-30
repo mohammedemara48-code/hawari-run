@@ -3,7 +3,7 @@ import { body } from './game-shared';
 import type { Sprite } from './game-shared';
 import { TILE } from './level-data';
 import { PHYSICS } from './levels';
-import { CANAL, GUST, GLIDE, MUD, SAND, WET } from './level-parse';
+import { CANAL, GUST, GLIDE, MUD, SAND, SOLID, WET } from './level-parse';
 import { approach, jumpAllowed } from './rules';
 import { sailStep } from './sail';
 import { hangStep, tryHook } from './crane';
@@ -11,6 +11,7 @@ import { beltPush, updateNet } from './world3';
 import { alexMove, bossGustPush } from './world4';
 import { luxorMove } from './world5';
 import { boardStep, maybeStartBoard } from './world8';
+import { sigMove } from './signature';
 import { sound } from './audio';
 import { toast, touch } from './ui';
 
@@ -107,6 +108,22 @@ export function updateGame(scene: Alley, time: number, delta: number) {
           scene.hero.y < w.y1
         )
           windPush = w.dir * G.push * env;
+    // Siwa: a rock or wall just upwind is shelter from the gust.
+    if (windPush && scene.L.meta.theme === 'siwa') {
+      const hc = Math.floor(b.center.x / TILE),
+        hr = Math.floor(b.center.y / TILE),
+        up = windPush < 0 ? 1 : -1;
+      const solid = (c: number) =>
+        SOLID.has(scene.L.at(c, hr)) || SOLID.has(scene.L.at(c, hr + 1));
+      if (solid(hc + up) || solid(hc + 2 * up)) {
+        windPush = 0;
+        if (scene.L.wind.some((w) => w.dir < 0))
+          scene.hint(
+            'shelter',
+            'ورا الحجر الريح ما بتطولكش… استنى هنا لحد ما تهدى',
+          );
+      }
+    }
     windPush += bossGustPush(scene, time);
     const camelRide =
       scene.riding && scene.moverList.some((m) => m.camel && m.donkey?.ridden);
@@ -173,6 +190,8 @@ export function updateGame(scene: Alley, time: number, delta: number) {
     const alex = alexMove(scene, grounded, under, jump, dt);
     const sand = luxorMove(scene, grounded, under);
     windPush += sand.push;
+    const sig = sigMove(scene, time, grounded, dir);
+    if (sig.lift) b.velocity.y -= sig.lift * dt;
     if (alex.glide) windPush *= GLIDE.wind;
     if (beltPush(under, grounded))
       scene.hint('belt', 'السير شغّال! بيزقّك… امشي عكسه أو استغلّه');
@@ -197,7 +216,8 @@ export function updateGame(scene: Alley, time: number, delta: number) {
       ) {
         scene.hero.setVelocityY(
           (action ? -PHYSICS.runJump : -PHYSICS.jump) *
-            (scene.onMud ? MUD.jump : 1),
+            (scene.onMud ? MUD.jump : 1) *
+            sig.jump,
         );
         scene.lastGround = -1000;
         scene.lastPress = -1000;
@@ -211,10 +231,13 @@ export function updateGame(scene: Alley, time: number, delta: number) {
         b.velocity.y > -PHYSICS.runJump - 5
       )
         scene.hero.setVelocityY(b.velocity.y * 0.48);
-      const speed =
+      const speed = Math.min(
+        sig.cap,
         (action ? 245 : 157) *
-        (scene.onMud ? MUD.speed : 1) *
-        (scene.swimming ? CANAL.swim : 1);
+          (scene.onMud ? MUD.speed : 1) *
+          (scene.swimming ? CANAL.swim : 1) *
+          sig.speed,
+      );
       b.velocity.x = approach(
         b.velocity.x,
         dir * speed + windPush,
