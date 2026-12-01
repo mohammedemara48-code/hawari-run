@@ -26,7 +26,7 @@ jobs:
       - run: npm run build
       - run: npm run test:browser:ci
       - run: BROWSER_MODE=account npm run test:browser:ci
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: browser-screenshots
